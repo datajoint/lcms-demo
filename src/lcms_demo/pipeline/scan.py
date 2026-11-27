@@ -7,6 +7,7 @@ Tables named after the processes in the workflow:
 - PeakDetection: detecting peaks in spectra
 """
 
+import functools
 import os
 from pathlib import Path
 
@@ -37,6 +38,26 @@ def _resolve_raw_path(raw_data_path: str) -> str:
             f"raw_data_path {raw_data_path!r} is relative and LCMS_RAW_ROOT is not set"
         )
     return str(Path(root) / raw_data_path)
+
+
+@functools.lru_cache(maxsize=1)
+def _psi_ms_vocabulary():
+    """Load the PSI-MS vocabulary once per process, from the copy bundled with psims.
+
+    Left to itself, pyteomics loads it for every file it opens and, with network
+    access, downloads it each time: about a second per file.
+    """
+    from psims.controlled_vocabulary.controlled_vocabulary import load_psims, obo_cache
+
+    obo_cache.use_remote = False
+    return load_psims()
+
+
+def _read_mzml(raw_data_path: str):
+    """Open a raw mzML file for iteration over its spectra."""
+    from pyteomics import mzml
+
+    return mzml.read(_resolve_raw_path(raw_data_path), cv=_psi_ms_vocabulary())
 
 
 @schema
@@ -91,10 +112,8 @@ class Acquisition(dj.Imported):
         self.Scan.insert(scan_entries)
 
     def _make_from_mzml(self, key, raw_data_path: str):
-        from pyteomics import mzml
-
         scan_entries = []
-        with mzml.read(_resolve_raw_path(raw_data_path)) as reader:
+        with _read_mzml(raw_data_path) as reader:
             for scan_number, spectrum in enumerate(reader, start=1):
                 rt_seconds = spectrum["scanList"]["scan"][0]["scan start time"]
                 retention_time = float(rt_seconds) / 60.0
@@ -171,10 +190,8 @@ class MassAnalysis(dj.Imported):
         self.Spectrum.insert(spectrum_entries)
 
     def _make_from_mzml(self, key, raw_data_path: str):
-        from pyteomics import mzml
-
         spectrum_entries = []
-        with mzml.read(_resolve_raw_path(raw_data_path)) as reader:
+        with _read_mzml(raw_data_path) as reader:
             for scan_number, spectrum in enumerate(reader, start=1):
                 mz_array = np.array(spectrum["m/z array"], dtype=np.float32)
                 intensity_array = np.array(spectrum["intensity array"], dtype=np.float32)
