@@ -22,6 +22,7 @@ __all__ = [
     "acquire_demo_data",
     "acquire_nvs4821_study",
     "acquire_session",
+    "acquire_raw_sessions",
 ]
 
 
@@ -33,6 +34,9 @@ def __getattr__(name):
     elif name == "acquire_session":
         from lcms_demo.simulation.acquire import acquire_session
         return acquire_session
+    elif name == "acquire_raw_sessions":
+        from lcms_demo.simulation.acquire import acquire_raw_sessions
+        return acquire_raw_sessions
     elif name == "acquire_nvs4821_study":
         from lcms_demo.simulation.nvs4821_study import acquire_nvs4821_study
         return acquire_nvs4821_study

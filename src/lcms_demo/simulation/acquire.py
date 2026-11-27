@@ -96,3 +96,54 @@ def acquire_demo_data(
         "samples": n_subjects * samples_per_subject,
         "sessions": len(sessions_created),
     }
+
+
+def acquire_raw_sessions(root: str | None = None) -> dict:
+    """
+    Register raw mzML sessions listed in ``sessions.tsv`` into Manual tables.
+
+    ``root`` defaults to the ``LCMS_RAW_ROOT`` environment variable. Each
+    Session's ``raw_data_path`` is stored relative to the root, so the files can
+    be mounted at a different path where the pipeline is populated.
+    """
+    import csv
+    import os
+    from pathlib import Path
+
+    from lcms_demo.simulation.materialize import SESSIONS_FILE
+
+    root = root or os.environ.get("LCMS_RAW_ROOT")
+    if not root:
+        raise ValueError("pass root or set LCMS_RAW_ROOT")
+    with open(Path(root) / SESSIONS_FILE, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t"))
+
+    for row in rows:
+        subject.Subject.insert1(
+            {"subject_id": row["subject_id"], "subject_description": f"Subject {row['subject_id']}"},
+            skip_duplicates=True,
+        )
+        subject.Sample.insert1(
+            {
+                "subject_id": row["subject_id"],
+                "sample_id": row["sample_id"],
+                "sample_type": row["sample_type"],
+                "collection_datetime": row["session_datetime"],
+                "sample_description": f"Sample {row['sample_id']}",
+            },
+            skip_duplicates=True,
+        )
+        session.Session.insert1(
+            {
+                "subject_id": row["subject_id"],
+                "sample_id": row["sample_id"],
+                "session_idx": int(row["session_idx"]),
+                "session_datetime": row["session_datetime"],
+                "instrument_id": row["instrument_id"],
+                "method_id": row["method_id"],
+                "raw_data_path": row["raw_file"],
+                "session_notes": f"Raw file {row['raw_file']}",
+            },
+            skip_duplicates=True,
+        )
+    return {"sessions": len(rows)}

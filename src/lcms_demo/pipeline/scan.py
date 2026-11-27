@@ -7,6 +7,9 @@ Tables named after the processes in the workflow:
 - PeakDetection: detecting peaks in spectra
 """
 
+import os
+from pathlib import Path
+
 import datajoint as dj
 import numpy as np
 
@@ -22,6 +25,18 @@ def _parse_simulated_path(raw_data_path: str) -> tuple[int, int] | None:
         parts = raw_data_path.replace("simulate://", "").split("/")
         return int(parts[0]), int(parts[1])
     return None
+
+
+def _resolve_raw_path(raw_data_path: str) -> str:
+    """Resolve a raw file path. Relative paths are taken from LCMS_RAW_ROOT."""
+    if os.path.isabs(raw_data_path):
+        return raw_data_path
+    root = os.environ.get("LCMS_RAW_ROOT")
+    if not root:
+        raise RuntimeError(
+            f"raw_data_path {raw_data_path!r} is relative and LCMS_RAW_ROOT is not set"
+        )
+    return str(Path(root) / raw_data_path)
 
 
 @schema
@@ -79,7 +94,7 @@ class Acquisition(dj.Imported):
         from pyteomics import mzml
 
         scan_entries = []
-        with mzml.read(raw_data_path) as reader:
+        with mzml.read(_resolve_raw_path(raw_data_path)) as reader:
             for scan_number, spectrum in enumerate(reader, start=1):
                 rt_seconds = spectrum["scanList"]["scan"][0]["scan start time"]
                 retention_time = float(rt_seconds) / 60.0
@@ -159,7 +174,7 @@ class MassAnalysis(dj.Imported):
         from pyteomics import mzml
 
         spectrum_entries = []
-        with mzml.read(raw_data_path) as reader:
+        with mzml.read(_resolve_raw_path(raw_data_path)) as reader:
             for scan_number, spectrum in enumerate(reader, start=1):
                 mz_array = np.array(spectrum["m/z array"], dtype=np.float32)
                 intensity_array = np.array(spectrum["intensity array"], dtype=np.float32)
