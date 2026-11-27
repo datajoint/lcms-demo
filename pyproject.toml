@@ -37,7 +37,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mzml = ["pyteomics"]
+mzml = ["pyteomics", "lxml", "psims"]
 plotting = ["matplotlib"]
 notebooks = ["jupyter", "ipykernel", "matplotlib", "nbconvert"]
 
