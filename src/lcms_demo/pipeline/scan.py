@@ -11,8 +11,9 @@ import datajoint as dj
 import numpy as np
 
 from lcms_demo.pipeline import session
+from lcms_demo.pipeline._prefix import DB_PREFIX
 
-schema = dj.Schema("scan")
+schema = dj.Schema(DB_PREFIX + "scan")
 
 
 def _parse_simulated_path(raw_data_path: str) -> tuple[int, int] | None:

@@ -40,7 +40,7 @@ def clean_schemas(postgres_container):
 
     from lcms_demo.pipeline import scan, session, subject
 
-    prefix = dj.config.database.database_prefix or ""
+    from lcms_demo.pipeline._prefix import DB_PREFIX as prefix
     schema_names = [f"{prefix}scan", f"{prefix}session", f"{prefix}subject"]
 
     # Drop schemas in reverse order (respecting dependencies)

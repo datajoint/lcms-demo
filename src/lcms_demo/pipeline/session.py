@@ -7,8 +7,9 @@ Tables: Instrument, AcquisitionMethod, Session
 import datajoint as dj
 
 from lcms_demo.pipeline import subject
+from lcms_demo.pipeline._prefix import DB_PREFIX
 
-schema = dj.Schema("session")
+schema = dj.Schema(DB_PREFIX + "session")
 
 
 @schema

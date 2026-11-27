@@ -6,7 +6,9 @@ Tables: Subject, Sample
 
 import datajoint as dj
 
-schema = dj.Schema("subject")
+from lcms_demo.pipeline._prefix import DB_PREFIX
+
+schema = dj.Schema(DB_PREFIX + "subject")
 
 
 @schema
